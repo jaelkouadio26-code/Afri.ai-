@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Stripe Demo - AfricIA</title>
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background-color: #1a1a2e; color: white; font-family: Arial; padding: 20px; min-height: 100vh; }
+    h1 { color: #f0c040; font-size: 26px; margin-bottom: 5px; }
+    p { color: #ccc; font-size: 14px; line-height: 1.6; margin-bottom: 10px; }
+    h2 { color: #4fffb0; font-size: 18px; margin: 25px 0 10px; }
+    /* PLANS */
+    .plans { display: flex; flex-direction: column; gap: 15px; margin-top: 15px; }
+    .plan-card { background: #2a2a4e; border-radius: 16px; padding: 20px; border: 2px solid transparent; transition: all 0.3s; cursor: pointer; }
+    .plan-card:hover { border-color: #f0c04066; transform: translateY(-2px); }
+    .plan-card.populaire { border-color: #f0c040; }
+    .plan-card.selectionne { border-color: #4fffb0; background: #1a3a2e; }
+    .plan-nom { font-size: 20px; font-weight: bold; color: #f0c040; margin-bottom: 5px; }
+    .plan-prix { font-size: 36px; font-weight: bold; color: white; margin-bottom: 5px; }
+    .plan-prix span { font-size: 14px; color: #ccc; }
+    .plan-desc { font-size: 13px; color: #ccc; margin-bottom: 12px; }
+    .plan-features { list-style: none; margin-bottom: 15px; }
+    .plan-features li { padding: 4px 0; font-size: 13px; color: #ccc; }
+    .plan-features li::before { content: "✅ "; }
+    .populaire-badge { background: #f0c040; color: #1a1a2e; padding: 2px 10px; border-radius: 20px; font-size: 11px; font-weight: bold; margin-left: 8px; }
+    .btn-plan { width: 100%; padding: 12px; border-radius: 10px; border: none; font-size: 15px; font-weight: bold; cursor: pointer; transition: transform 0.2s; }
+    .btn-plan:hover { transform: scale(1.02); }
+    .btn-starter { background: #2a2a4e; color: #4fffb0; border: 1px solid #4fffb0; }
+    .btn-pro { background: linear-gradient(135deg, #f0c040, #4fffb0); color: #1a1a2e; }
+    .btn-enterprise { background: #ff6b6b; color: white; }
+    /* CHECKOUT */
+    .checkout-box { background: #2a2a4e; border-radius: 16px; padding: 20px; margin-top: 20px; border-left: 4px solid #4fffb0; display: none; animation: fadeIn 0.4s ease; }
+    .checkout-box.visible { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .checkout-titre { font-size: 18px; font-weight: bold; color: #f0c040; margin-bottom: 15px; }
+    .checkout-resume { background: #1a1a2e; border-radius: 10px; padding: 15px; margin-bottom: 15px; }
+    .checkout-resume .ligne { display: flex; justify-content: space-between; padding: 6px 0; font-size: 14px; border-bottom: 1px solid #2a2a4e; }
+    .checkout-resume .total { font-size: 18px; font-weight: bold; color: #f0c040; border-bottom: none; margin-top: 5px; }
+    .form-paiement input { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #1a1a2e; background: #1a1a2e; color: white; font-size: 15px; margin-top: 10px; }
+    .form-paiement input:focus { outline: none; border-color: #4fffb0; }
+    .carte-inputs { display: flex; gap: 10px; margin-top: 10px; }
+    .carte-inputs input { flex: 1; }
+    .btn-payer { width: 100%; margin-top: 15px; padding: 15px; background: linear-gradient(135deg, #635bff, #4fffb0); border: none; border-radius: 10px; font-size: 16px; font-weight: bold; color: white; cursor: pointer; transition: transform 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .btn-payer:hover { transform: scale(1.02); }
+    .btn-payer:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+    .stripe-badge { text-align: center; margin-top: 10px; font-size: 12px; color: #666; }
+    /* SUCCES */
+    .succes-box { background: #1a3a2e; border-radius: 16px; padding: 25px; margin-top: 20px; border-left: 4px solid #4fffb0; text-align: center; display: none; animation: fadeIn 0.4s ease; }
+    .succes-box.visible { display: block; }
+    .succes-icone { font-size: 56px; margin-bottom: 10px; }
+    .succes-titre { font-size: 22px; font-weight: bold; color: #4fffb0; margin-bottom: 8px; }
+    .succes-desc { color: #ccc; font-size: 14px; margin-bottom: 15px; }
+    .succes-details { background: #1a1a2e; border-radius: 10px; padding: 15px; text-align: left; }
+    .succes-details p { margin: 5px 0; font-size: 14px; }
+    .transaction-id { font-family: monospace; color: #f0c040; font-size: 12px; margin-top: 8px; }
+    /* LOG */
+    .log-stripe { background: #111130; border-radius: 10px; padding: 15px; margin-top: 20px; border: 1px solid #2a2a4e; }
+    .log-stripe h3 { color: #635bff; font-size: 14px; margin-bottom: 10px; }
+    .log-item { font-family: monospace; font-size: 11px; padding: 4px 0; border-bottom: 1px solid #1a1a2e; color: #ccc; }
+    .log-ok { color: #4fffb0; }
+    .log-info { color: #f0c040; }
+    .log-stripe-color { color: #635bff; }
+    /* LOADING */
+    .loading-paiement { text-align: center; padding: 20px; color: #f0c040; font-style: italic; display: none; }
+    .loading-paiement.visible { display: block; }
+    .progress-bar-fond { background: #2a2a4e; border-radius: 10px; height: 6px; margin-top: 10px; }
+    .progress-bar { background: linear-gradient(135deg, #635bff, #4fffb0); height: 6px; border-radius: 10px; width: 0%; transition: width 0.3s; }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+
+<script type="text/babel">
+
+  const PLANS = [
+    {
+      id: "starter",
+      nom: "Starter",
+      icone: "🌱",
+      prix: 0,
+      devise: "€",
+      desc: "Pour démarrer avec AfricIA",
+      features: ["100 requêtes IA/mois", "1 utilisateur", "Support email"],
+      btnClass: "btn-starter",
+      populaire: false
+    },
+    {
+      id: "pro",
+      nom: "Pro",
+      icone: "🚀",
+      prix: 9.99,
+      devise: "€",
+      desc: "Pour les entrepreneurs africains",
+      features: ["5000 requêtes IA/mois", "5 utilisateurs", "Support prioritaire", "API Access"],
+      btnClass: "btn-pro",
+      populaire: true
+    },
+    {
+      id: "enterprise",
+      nom: "Enterprise",
+      icone: "🏢",
+      prix: 49.99,
+      devise: "€",
+      desc: "Pour les grandes entreprises",
+      features: ["Requêtes illimitées", "Utilisateurs illimités", "Support 24/7", "API + Webhooks"],
+      btnClass: "btn-enterprise",
+      populaire: false
+    }
+  ];
+
+  function genererTransactionId() {
+    return "pi_" + Math.random().toString(36).substr(2, 24).toUpperCase();
+  }
+
+  function App() {
+    const [planChoisi, setPlanChoisi] = React.useState(null);
+    const [etape, setEtape] = React.useState("plans"); // plans | checkout | loading | succes
+    const [logs, setLogs] = React.useState([]);
+    const [progression, setProgression] = React.useState(0);
+
+    // Champs carte
+    const [nomCarte, setNomCarte] = React.useState("");
+    const [numeroCarte, setNumeroCarte] = React.useState("");
+    const [expiry, setExpiry] = React.useState("");
+    const [cvv, setCvv] = React.useState("");
+
+    function addLog(msg, type) {
+      const heure = new Date().toLocaleTimeString();
+      setLogs(l => [{ msg: "[" + heure + "] " + msg, type }, ...l].slice(0, 15));
+    }
+
+    function choisirPlan(plan) {
+      if (plan.prix === 0) {
+        setPlanChoisi(plan);
+        addLog("Plan Starter selectionne — gratuit, pas de paiement", "info");
+        setEtape("succes");
+        return;
+      }
+      setPlanChoisi(plan);
+      addLog("Plan " + plan.nom + " selectionne — " + plan.prix + plan.devise + "/mois", "info");
+      setEtape("checkout");
+    }
+
+    function formaterCarte(val) {
+      return val.replace(/\D/g, "").slice(0, 16).replace(/(.{4})/g, "$1 ").trim();
+    }
+
+    function formaterExpiry(val) {
+      return val.replace(/\D/g, "").slice(0, 4).replace(/(.{2})/, "$1/");
+    }
+
+    async function payer() {
+      if (!nomCarte || numeroCarte.replace(/\s/g,"").length < 16 || expiry.length < 5 || cvv.length < 3) {
+        alert("Remplis tous les champs correctement !");
+        return;
+      }
+
+      setEtape("loading");
+      setProgression(0);
+
+      addLog("stripe.paymentIntents.create({ amount: " + Math.round(planChoisi.prix * 100) + ", currency: 'eur' })", "stripe");
+
+      // Simulation du processus Stripe
+      await new Promise(r => setTimeout(r, 600));
+      setProgression(25);
+      addLog("Validation de la carte...", "info");
+
+      await new Promise(r => setTimeout(r, 600));
+      setProgression(50);
+      addLog("Autorisation bancaire en cours...", "info");
+
+      await new Promise(r => setTimeout(r, 600));
+      setProgression(75);
+      addLog("Confirmation du paiement...", "stripe");
+
+      await new Promise(r => setTimeout(r, 600));
+      setProgression(100);
+      addLog("OK - Paiement confirme ! Transaction: " + genererTransactionId(), "ok");
+      addLog("OK - Plan " + planChoisi.nom + " active pour l'utilisateur", "ok");
+
+      await new Promise(r => setTimeout(r, 400));
+      setEtape("succes");
+    }
+
+    return (
+      <>
+        <h1>💳 Stripe Demo — AfricIA</h1>
+        <p>Simulation complète du processus de paiement</p>
+
+        {/* PLANS */}
+        {etape === "plans" && (
+          <div className="plans">
+            {PLANS.map(plan => (
+              <div
+                key={plan.id}
+                className={"plan-card" + (plan.populaire ? " populaire" : "")}
+                onClick={() => choisirPlan(plan)}
+              >
+                <div className="plan-nom">
+                  {plan.icone} {plan.nom}
+                  {plan.populaire && <span className="populaire-badge">Populaire</span>}
+                </div>
+                <div className="plan-prix">
+                  {plan.prix === 0 ? "Gratuit" : plan.prix + plan.devise}
+                  {plan.prix > 0 && <span> /mois</span>}
+                </div>
+                <div className="plan-desc">{plan.desc}</div>
+                <ul className="plan-features">
+                  {plan.features.map((f, i) => <li key={i}>{f}</li>)}
+                </ul>
+                <button className={"btn-plan " + plan.btnClass}>
+                  {plan.prix === 0 ? "Commencer gratuitement" : "Choisir " + plan.nom}
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* CHECKOUT */}
+        {etape === "checkout" && planChoisi && (
+          <div className={"checkout-box visible"}>
+            <div className="checkout-titre">💳 Paiement sécurisé — Stripe</div>
+
+            <div className="checkout-resume">
+              <div className="ligne"><span>Plan</span><span>{planChoisi.icone} {planChoisi.nom}</span></div>
+              <div className="ligne"><span>Période</span><span>Mensuel</span></div>
+              <div className="ligne"><span>Sous-total</span><span>{planChoisi.prix}{planChoisi.devise}</span></div>
+              <div className="ligne"><span>TVA (20%)</span><span>{(planChoisi.prix * 0.2).toFixed(2)}{planChoisi.devise}</span></div>
+              <div className="ligne total"><span>Total</span><span>{(planChoisi.prix * 1.2).toFixed(2)}{planChoisi.devise}</span></div>
+            </div>
+
+            <div className="form-paiement">
+              <input
+                value={nomCarte}
+                onChange={e => setNomCarte(e.target.value)}
+                placeholder="👤 Nom sur la carte"
+              />
+              <input
+                value={numeroCarte}
+                onChange={e => setNumeroCarte(formaterCarte(e.target.value))}
+                placeholder="💳 1234 5678 9012 3456"
+                maxLength="19"
+              />
+              <div className="carte-inputs">
+                <input
+                  value={expiry}
+                  onChange={e => setExpiry(formaterExpiry(e.target.value))}
+                  placeholder="MM/AA"
+                  maxLength="5"
+                />
+                <input
+                  value={cvv}
+                  onChange={e => setCvv(e.target.value.replace(/\D/g,"").slice(0,3))}
+                  placeholder="CVV"
+                  maxLength="3"
+                  type="password"
+                />
+              </div>
+            </div>
+
+            <button className="btn-payer" onClick={payer}>
+              🔒 Payer {(planChoisi.prix * 1.2).toFixed(2)}{planChoisi.devise} avec Stripe
+            </button>
+            <div className="stripe-badge">🔒 Paiement sécurisé par Stripe · SSL · PCI DSS</div>
+
+            <button
+              onClick={() => { setEtape("plans"); setPlanChoisi(null); }}
+              style={{ width:"100%", marginTop:10, padding:10, background:"transparent", border:"1px solid #666", color:"#ccc", borderRadius:8, cursor:"pointer" }}
+            >
+              ← Changer de plan
+            </button>
+          </div>
+        )}
+
+        {/* LOADING */}
+        {etape === "loading" && (
+          <div style={{ textAlign:"center", padding:30 }}>
+            <div style={{ fontSize:48, marginBottom:15 }}>⏳</div>
+            <p style={{ color:"#f0c040", fontSize:16 }}>Traitement du paiement en cours...</p>
+            <div className="progress-bar-fond" style={{ marginTop:20 }}>
+              <div className="progress-bar" style={{ width: progression + "%" }}></div>
+            </div>
+            <p style={{ color:"#666", fontSize:12, marginTop:8 }}>{progression}%</p>
+          </div>
+        )}
+
+        {/* SUCCES */}
+        {etape === "succes" && planChoisi && (
+          <div className={"succes-box visible"}>
+            <div className="succes-icone">🎉</div>
+            <div className="succes-titre">
+              {planChoisi.prix === 0 ? "Compte créé !" : "Paiement réussi !"}
+            </div>
+            <div className="succes-desc">
+              {planChoisi.prix === 0
+                ? "Ton compte AfricIA Starter est actif !"
+                : "Ton plan " + planChoisi.nom + " est maintenant actif sur AfricIA !"}
+            </div>
+            <div className="succes-details">
+              <p>📦 Plan : {planChoisi.icone} {planChoisi.nom}</p>
+              {planChoisi.prix > 0 && <p>💰 Montant : {(planChoisi.prix * 1.2).toFixed(2)}{planChoisi.devise}</p>}
+              <p>📅 Prochain paiement : dans 30 jours</p>
+              <p>✅ Statut : Actif</p>
+              {planChoisi.prix > 0 && <p className="transaction-id">Transaction : {genererTransactionId()}</p>}
+            </div>
+            <button
+              onClick={() => { setEtape("plans"); setPlanChoisi(null); setNomCarte(""); setNumeroCarte(""); setExpiry(""); setCvv(""); }}
+              style={{ width:"100%", marginTop:15, padding:12, background:"linear-gradient(135deg,#f0c040,#4fffb0)", border:"none", borderRadius:10, fontWeight:"bold", color:"#1a1a2e", cursor:"pointer", fontSize:15 }}
+            >
+              🔄 Tester un autre plan
+            </button>
+          </div>
+        )}
+
+        {/* LOGS STRIPE */}
+        {logs.length > 0 && (
+          <div className="log-stripe">
+            <h3>⚡ Logs Stripe en temps réel</h3>
+            {logs.map((log, i) => (
+              <div key={i} className={"log-item " + (log.type === "ok" ? "log-ok" : log.type === "stripe" ? "log-stripe-color" : "log-info")}>
+                {log.msg}
+              </div>
+            ))}
+          </div>
+        )}
+      </>
+    );
+  }
+
+  ReactDOM.createRoot(document.getElementById("app")).render(<App />);
+</script>
+</body>
+</html>
